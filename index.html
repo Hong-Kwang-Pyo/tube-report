@@ -28,76 +28,22 @@
     .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
     .chip { font-size:.86rem; padding:6px 10px; border-radius:999px; background:#0f172a; border:1px solid var(--line); color:var(--txt); cursor:pointer; }
     .urlBox { margin-top:8px; padding:8px 10px; border-radius:8px; background:#0f172a; border:1px solid var(--line); font-size:.85rem; color:#bae6fd; word-break:break-all; }
-
-    /* QL-800 55x29mm 가로 라벨 (작은 박스 평면 부착용 QR 축소 + 여백 확보) */
     .labelWrap { margin-top:12px; display:flex; justify-content:center; }
-    .label29 {
-      width: 340px;
-      height: 159px;
-      background: #fff;
-      color: #000;
-      border-radius: 4px;
-      padding: 12px 14px;
-      display: grid;
-      grid-template-columns: 92px 1fr;
-      gap: 14px;
-      align-items: center;
-      border: 1px dashed #64748b;
-    }
-    #qrBox {
-      width: 92px;
-      height: 92px;
-      padding: 5px;
-      background: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    #qrBox img, #qrBox canvas, #qrBox svg {
-      width: 82px !important;
-      height: 82px !important;
-      display: block;
-    }
-    .labelMeta { font-size: 12.5px; line-height: 1.35; overflow: hidden; }
-    .labelSku { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
-
-    @page { size: 55mm 29mm landscape; margin: 0; }
+    .label29 { width:340px; height:159px; background:#fff; color:#000; border-radius:4px; padding:12px 14px; display:grid; grid-template-columns:92px 1fr; gap:14px; align-items:center; border:1px dashed #64748b; }
+    #qrBox { width:92px; height:92px; padding:5px; background:#fff; display:flex; align-items:center; justify-content:center; }
+    #qrBox img, #qrBox canvas, #qrBox svg { width:82px !important; height:82px !important; display:block; }
+    .labelMeta { font-size:12.5px; line-height:1.35; overflow:hidden; }
+    .labelSku { font-size:15px; font-weight:800; letter-spacing:.2px; }
+    @page { size:55mm 29mm landscape; margin:0; }
     @media print {
-      html, body {
-        width: 55mm !important;
-        height: 29mm !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #fff !important;
-        overflow: hidden !important;
-      }
-      body * { visibility: hidden !important; }
-      .label29, .label29 * { visibility: visible !important; }
-      .label29 {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 55mm !important;
-        height: 29mm !important;
-        border: none !important;
-        border-radius: 0 !important;
-        padding: 2.2mm 2.8mm !important;
-        grid-template-columns: 18.5mm 1fr !important;
-        gap: 2.5mm !important;
-        page-break-after: avoid !important;
-        break-after: page !important;
-      }
-      #qrBox {
-        width: 18.5mm !important;
-        height: 18.5mm !important;
-        padding: 1.1mm !important;
-      }
-      #qrBox img, #qrBox canvas, #qrBox svg {
-        width: 16.3mm !important;
-        height: 16.3mm !important;
-      }
-      .labelSku { font-size: 8.8pt !important; }
-      .labelMeta { font-size: 7pt !important; line-height: 1.22 !important; }
+      html, body { width:55mm !important; height:29mm !important; margin:0 !important; padding:0 !important; background:#fff !important; overflow:hidden !important; }
+      body * { visibility:hidden !important; }
+      .label29, .label29 * { visibility:visible !important; }
+      .label29 { position:fixed !important; left:0 !important; top:0 !important; width:55mm !important; height:29mm !important; border:none !important; border-radius:0 !important; padding:2.2mm 2.8mm !important; grid-template-columns:18.5mm 1fr !important; gap:2.5mm !important; page-break-after:avoid !important; break-after:page !important; }
+      #qrBox { width:18.5mm !important; height:18.5mm !important; padding:1.1mm !important; }
+      #qrBox img, #qrBox canvas, #qrBox svg { width:16.3mm !important; height:16.3mm !important; }
+      .labelSku { font-size:8.8pt !important; }
+      .labelMeta { font-size:7pt !important; line-height:1.22 !important; }
     }
   </style>
 </head>
@@ -107,8 +53,8 @@
       <h1>SEJI HOLDINGS · QR 성적서 & 재고 스캐너</h1>
       <div class="mut">싱글·페어·쿼드 성적서 공유 · eTracer .txt / CSV 임포터 · QL-800 55×29mm 라벨</div>
       <div class="row" id="staffBar">
-        <button id="btnScan">카메라 QR 스캔 시작</button>
-        <button id="btnStop" class="sec">정지</button>
+        <button id="btnScan" type="button">카메라 QR 스캔 시작</button>
+        <button id="btnStop" type="button" class="sec">정지</button>
         <label class="sec" style="display:inline-flex;align-items:center;gap:6px;padding:11px 13px;border-radius:8px;cursor:pointer;">
           <input id="adminMode" type="checkbox" style="min-width:auto;margin:0;" /> 관리자 모드
         </label>
@@ -124,12 +70,11 @@
       <video id="video" playsinline muted></video>
       <div class="row" id="lookupBar">
         <input id="skuInput" placeholder="SKU 입력 (예: SJ-T-EL84-0014)" />
-        <button id="btnLookup">조회</button>
+        <button id="btnLookup" type="button">조회</button>
       </div>
       <div class="chips" id="sampleChips"></div>
       <div id="statusMsg" class="mut" style="margin-top:8px;"></div>
     </div>
-
     <div class="card" id="reportCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong id="rSku" style="font-size:1.15rem;">SJ-T-EL84-0014</strong>
@@ -142,49 +87,31 @@
       <div class="kv" id="rBody"></div>
       <div class="pairBox" id="rPairBox" style="display:none;"></div>
       <div class="urlBox" id="shareUrlBox"></div>
-
       <div id="adminControls" style="display:none;margin-top:14px;">
         <div class="row">
-          <select id="statusSelect">
-            <option value="IN_STOCK">IN_STOCK</option>
-            <option value="RESERVED">RESERVED</option>
-            <option value="SOLD">SOLD</option>
-          </select>
+          <select id="statusSelect"><option value="IN_STOCK">IN_STOCK</option><option value="RESERVED">RESERVED</option><option value="SOLD">SOLD</option></select>
           <input id="groupInput" placeholder="SINGLE / PAIR-... / QUAD-... / -" />
           <input id="locInput" placeholder="보관 위치 (예: YS-T01-A)" />
-          <button id="btnSaveMeta">저장</button>
+          <button id="btnSaveMeta" type="button">저장</button>
         </div>
         <div class="row">
-          <button id="btnExportCsv" class="sec">CSV 내보내기</button>
-          <button id="btnResetSeed" class="sec">초기 데이터 복원</button>
+          <button id="btnExportCsv" type="button" class="sec">CSV 내보내기</button>
+          <button id="btnResetSeed" type="button" class="sec">초기 데이터 복원</button>
         </div>
       </div>
     </div>
-
     <div class="card" id="printCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong>Brother QL-800 (55×29mm 가로) 라벨 미리보기</strong>
-        <button id="btnPrintLabel">라벨 1장 인쇄</button>
+        <button id="btnPrintLabel" type="button">라벨 1장 인쇄</button>
       </div>
       <div class="mut" style="margin-top:4px;">QR 크기 축소·여백 확보 버전입니다. 작은 박스 평면에 붙여 스캔해 보세요.</div>
-      <div class="labelWrap">
-        <div class="label29">
-          <div id="qrBox"></div>
-          <div class="labelMeta">
-            <div class="labelSku" id="lblSku">SJ-T-EL84-0014</div>
-            <div id="lblModel">JJ EL84 · PAIR-EL84-14-19</div>
-            <div id="lblSpec">Ip 43.1mA · Gm 11.9mS</div>
-            <div id="lblSub" style="color:#475569;">SEJI HOLDINGS</div>
-          </div>
-        </div>
-      </div>
+      <div class="labelWrap"><div class="label29"><div id="qrBox"></div><div class="labelMeta"><div class="labelSku" id="lblSku">SJ-T-EL84-0014</div><div id="lblModel">JJ EL84 · PAIR-EL84-14-19</div><div id="lblSpec">Ip 43.1mA · Gm 11.9mS</div><div id="lblSub" style="color:#475569;">SEJI HOLDINGS</div></div></div></div>
     </div>
   </div>
-
 <script>
 const BASE_URL = "https://hong-kwang-pyo.github.io/tube-report/";
 const STORAGE_KEY = "seji_inventory_v6";
-
 const SEED = [
   { sku:"SJ-T-EL84-0014", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"PAIR-EL84-14-19", ip_250:43.13, gm_umho:11862, is2_ma:5.17, sec1_ma:48.30, test_summary:"Ip 43.13mA, Sec1 48.30mA (90.3%), Gm 11.86mS (95.5%), Is2 5.17mA", public_note:"Matched pair with #19 (<1% Ip/Gm delta), 6BQ5_triode.etd" },
   { sku:"SJ-T-EL84-0019", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"PAIR-EL84-14-19", ip_250:43.55, gm_umho:11945, is2_ma:4.41, sec1_ma:47.96, test_summary:"Ip 43.55mA, Sec1 47.96mA (89.6%), Gm 11.95mS (96.2%), Is2 4.41mA", public_note:"Matched pair with #14 (<1% Ip/Gm delta), 6BQ5_triode.etd" },
@@ -193,14 +120,12 @@ const SEED = [
   { sku:"SJ-CD-0001", category:"CD", model:"Chopin Nocturnes", brand:"Cho Seong-jin", lot:"DG-EU-STD", status:"IN_STOCK", location:"YS-CD01", match_group:"-", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"NM / Rip OK", public_note:"Reference vocal & piano disc" },
   { sku:"SJ-LP-0001", category:"LP", model:"Clair Obscur OST", brand:"Lorien Testard", lot:"EU-180G", status:"IN_STOCK", location:"YS-LP02", match_group:"-", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"VG+ / Clean sleeve", public_note:"Upright 40cm rack stored" }
 ];
-
 const cloneSeed = () => JSON.parse(JSON.stringify(SEED));
 let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || cloneSeed();
 const params = new URLSearchParams(location.search);
 const isBuyerView = params.get("view") === "buyer";
 let currentSku = (params.get("sku") || items[0].sku).toUpperCase();
 let stream = null, rafId = null, detector = null;
-
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 const spreadPct = (vals) => {
   const nums = vals.filter((v) => typeof v === "number" && !Number.isNaN(v) && v > 0);
@@ -209,22 +134,18 @@ const spreadPct = (vals) => {
   return avg ? ((Math.max(...nums) - Math.min(...nums)) / avg) * 100 : null;
 };
 const extractSku = (raw) => {
-  try {
-    const u = new URL(raw);
-    const q = u.searchParams.get("sku");
-    if (q) return q.trim().toUpperCase();
-  } catch (_) {}
+  try { const u = new URL(raw); const q = u.searchParams.get("sku"); if (q) return q.trim().toUpperCase(); } catch (_) {}
   const m = String(raw || "").toUpperCase().match(/SJ-[A-Z0-9-]+/);
   return m ? m[0] : String(raw || "").trim().toUpperCase();
 };
 const buildReportUrl = (sku) => {
   const base = BASE_URL || (location.protocol.startsWith("http") ? (location.origin + location.pathname) : "https://hong-kwang-pyo.github.io/tube-report/");
-  const cleanBase = base.endsWith("/") || base.endsWith(".html") ? base : `${base}/`;
-  return `${cleanBase}?sku=${encodeURIComponent(sku)}&view=buyer`;
+  const cleanBase = base.endsWith("/") || base.endsWith(".html") ? base : (base + "/");
+  return cleanBase + "?sku=" + encodeURIComponent(sku) + "&view=buyer";
 };
-
-function parseEtracerTxt(text, fileName = "") {
-  const get = (re) => (text.match(re)?.[1] ?? "").trim();
+function splitLines(text) { return String(text || "").split(String.fromCharCode(13, 10)).join(String.fromCharCode(10)).split(String.fromCharCode(10)); }
+function parseEtracerTxt(text, fileName) {
+  const get = (re) => (text.match(re) ? text.match(re)[1] : "").trim();
   const date = get(/Date and Time:\s*(.+)/);
   const cfg = get(/Test configuration file:(.+)/);
   const i1 = get(/Section 1 Parameters[\s\S]*?current:([0-9.]+)\s*mA/);
@@ -232,125 +153,94 @@ function parseEtracerTxt(text, fileName = "") {
   const gm = get(/gm:([0-9.]+)\s*umhos/);
   const gmPct = get(/gm:[\s\S]*?percent:\s*([0-9.]+)\s*%/);
   const i2 = get(/Section 2 Parameters[\s\S]*?current:([0-9.]+)\s*mA/);
-  const numMatch = fileName.match(/_(\d+)\.txt$/i);
+  const numMatch = (fileName || "").match(/_(\d+)\.txt$/i);
   const seq = numMatch ? numMatch[1].padStart(4, "0") : String(Math.floor(Math.random()*900+100)).padStart(4, "0");
-  const modelMatch = fileName.match(/([A-Z0-9]+)_/i);
-  const model = (modelMatch?.[1] || "EL84").toUpperCase();
-  const row250 = text.split(/?
-/).map(l => l.trim()).filter(l => l.startsWith("(") && l.endsWith(")"))
+  const modelMatch = (fileName || "").match(/([A-Z0-9]+)_/i);
+  const model = (modelMatch ? modelMatch[1] : "EL84").toUpperCase();
+  const row250 = splitLines(text).map(l => l.trim()).filter(l => l.startsWith("(") && l.endsWith(")"))
     .map(l => l.slice(1, -1).split(",").map(Number))
     .find(v => Math.abs(v[0] + 7.3) < 0.2 && Math.abs(v[1] - 250) < 5);
   const ipVal = row250 ? row250[2] : (i1 ? Number(i1) : null);
   const is2Val = i2 ? Number(i2) : (row250 ? row250[4] : null);
   return {
-    sku: `SJ-T-${model}-${seq}`, category: "TUBE", model, brand: "JJ Electronic",
+    sku: "SJ-T-" + model + "-" + seq, category: "TUBE", model: model, brand: "JJ Electronic",
     lot: date.slice(0, 10) || "IMPORTED", status: "IN_STOCK", location: "", match_group: "SINGLE",
     ip_250: ipVal, gm_umho: gm ? Number(gm) : null, is2_ma: is2Val, sec1_ma: i1 ? Number(i1) : null,
-    test_summary: `Ip ${ipVal ?? "-"}mA, Sec1 ${i1 ?? "-"}mA (${pct1 || "-"}%), Gm ${gm ? (Number(gm)/1000).toFixed(2) : "-"}mS (${gmPct || "-"}%), Is2 ${is2Val ?? "-"}mA`,
-    public_note: `${cfg || "eTracer"} tested ${date || fileName}`
+    test_summary: "Ip " + (ipVal ?? "-") + "mA, Sec1 " + (i1 ?? "-") + "mA (" + (pct1 || "-") + "%), Gm " + (gm ? (Number(gm)/1000).toFixed(2) : "-") + "mS (" + (gmPct || "-") + "%), Is2 " + (is2Val ?? "-") + "mA",
+    public_note: (cfg || "eTracer") + " tested " + (date || fileName)
   };
 }
-
 function parseCsvLine(line) {
-  const out = [];
-  let cur = "", inQ = false;
+  const out = []; let cur = "", inQ = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
-    if (ch === '"') {
-      if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
-      else inQ = !inQ;
-    } else if (ch === "," && !inQ) {
-      out.push(cur); cur = "";
-    } else {
-      cur += ch;
-    }
+    if (ch === "\"") { if (inQ && line[i + 1] === "\"") { cur += "\""; i++; } else inQ = !inQ; }
+    else if (ch === "," && !inQ) { out.push(cur); cur = ""; }
+    else cur += ch;
   }
-  out.push(cur);
-  return out;
+  out.push(cur); return out;
 }
-
 function parseCsvText(text) {
-  const clean = text.replace(/^﻿/, "");
-  const lines = clean.split(/?
-/).filter(l => l.trim());
+  const clean = String(text || "").charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+  const lines = splitLines(clean).filter(l => l.trim());
   if (lines.length < 2) return [];
   const headers = parseCsvLine(lines[0]).map(h => h.trim());
   const numOrNull = (v) => (v === "" || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
-    const cols = parseCsvLine(lines[i]);
-    const rec = {};
+    const cols = parseCsvLine(lines[i]); const rec = {};
     headers.forEach((h, idx) => { rec[h] = (cols[idx] ?? "").trim(); });
     if (!rec.sku) continue;
     rows.push({
-      sku: rec.sku.toUpperCase(),
-      category: rec.category || "CD",
-      model: rec.model || "",
-      brand: rec.brand || "",
-      lot: rec.lot || "",
-      status: rec.status || "IN_STOCK",
-      location: rec.location || "",
-      match_group: rec.match_group || "-",
-      ip_250: numOrNull(rec.ip_250),
-      gm_umho: numOrNull(rec.gm_umho),
-      is2_ma: numOrNull(rec.is2_ma),
-      sec1_ma: numOrNull(rec.sec1_ma),
-      test_summary: rec.test_summary || "",
-      public_note: rec.public_note || ""
+      sku: rec.sku.toUpperCase(), category: rec.category || "CD", model: rec.model || "", brand: rec.brand || "",
+      lot: rec.lot || "", status: rec.status || "IN_STOCK", location: rec.location || "", match_group: rec.match_group || "-",
+      ip_250: numOrNull(rec.ip_250), gm_umho: numOrNull(rec.gm_umho), is2_ma: numOrNull(rec.is2_ma), sec1_ma: numOrNull(rec.sec1_ma),
+      test_summary: rec.test_summary || "", public_note: rec.public_note || ""
     });
   }
   return rows;
 }
-
 function renderRealQr(targetEl, urlText) {
   targetEl.innerHTML = "";
   if (window.QRCode) {
     new QRCode(targetEl, { text: String(urlText), width: 82, height: 82, correctLevel: QRCode.CorrectLevel.L });
   } else {
-    targetEl.innerHTML = `<div style="font-size:10px;font-weight:800;border:2px solid #000;padding:6px;text-align:center;">${urlText}</div>`;
+    targetEl.innerHTML = "<div style=\"font-size:10px;font-weight:800;border:2px solid #000;padding:6px;text-align:center;\">" + urlText + "</div>";
   }
 }
-
 function renderChips() {
   const el = document.getElementById("sampleChips");
   if (isBuyerView) { el.style.display = "none"; return; }
   el.innerHTML = "";
   items.slice(0, 24).forEach(it => {
-    const b = document.createElement("button");
-    b.className = "chip";
-    b.textContent = it.sku;
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = it.sku;
     b.onclick = () => { document.getElementById("skuInput").value = it.sku; renderReport(it.sku); };
     el.appendChild(b);
   });
 }
-
 function renderReport(skuInput) {
   const sku = extractSku(skuInput);
   const admin = !isBuyerView && document.getElementById("adminMode").checked;
   const item = items.find(x => x.sku === sku);
   document.getElementById("adminControls").style.display = admin ? "block" : "none";
-
   const pairBadge = document.getElementById("rPairBadge");
   const screenBadge = document.getElementById("rScreenBadge");
   const pairBox = document.getElementById("rPairBox");
   pairBadge.style.display = screenBadge.style.display = pairBox.style.display = "none";
-
   if (!item) {
     document.getElementById("rSku").textContent = sku || "NOT FOUND";
     document.getElementById("rStatus").textContent = "MISSING";
-    document.getElementById("rBody").innerHTML = `<div class="mut">등록되지 않은 SKU입니다.</div>`;
+    document.getElementById("rBody").innerHTML = "<div class=\"mut\">등록되지 않은 SKU입니다.</div>";
     return;
   }
-
   currentSku = item.sku;
   const shareUrl = buildReportUrl(item.sku);
-  document.getElementById("shareUrlBox").textContent = `성적서 주소: ${shareUrl}`;
+  document.getElementById("shareUrlBox").textContent = "성적서 주소: " + shareUrl;
   document.getElementById("rSku").textContent = item.sku;
   document.getElementById("rStatus").textContent = item.status;
   document.getElementById("statusSelect").value = item.status;
   document.getElementById("groupInput").value = item.match_group || "";
   document.getElementById("locInput").value = item.location || "";
-
   const grp = (item.match_group || "").trim();
   if (grp && grp !== "SINGLE" && grp !== "-") {
     const groupMembers = items.filter(x => x.match_group === grp);
@@ -360,57 +250,35 @@ function renderReport(skuInput) {
       const ipSpread = spreadPct(groupMembers.map(x => x.ip_250));
       const gmSpread = spreadPct(groupMembers.map(x => x.gm_umho));
       const is2Spread = spreadPct(groupMembers.map(x => x.is2_ma));
-
       const coreVals = [ipSpread, gmSpread].filter(v => v !== null);
       if (coreVals.length) {
         const maxCore = Math.max(...coreVals);
         const tol = isQuad ? 2.0 : 1.0;
-        pairBadge.textContent = maxCore <= tol
-          ? `MATCHED ${labelType} (${maxCore.toFixed(2)}%)`
-          : `${labelType} Δ ${maxCore.toFixed(2)}%`;
+        pairBadge.textContent = maxCore <= tol ? ("MATCHED " + labelType + " (" + maxCore.toFixed(2) + "%)") : (labelType + " Δ " + maxCore.toFixed(2) + "%");
         pairBadge.style.display = "inline-block";
       }
-      if (is2Spread !== null && is2Spread >= 10) {
-        screenBadge.textContent = `SCREEN Δ ${is2Spread.toFixed(1)}%`;
-        screenBadge.style.display = "inline-block";
-      }
-
+      if (is2Spread !== null && is2Spread >= 10) { screenBadge.textContent = "SCREEN Δ " + is2Spread.toFixed(1) + "%"; screenBadge.style.display = "inline-block"; }
       const memberLines = groupMembers.map(m => {
         const mark = m.sku === item.sku ? "▶ " : "• ";
-        const ipTxt = m.ip_250 ? `${m.ip_250}mA` : "-";
-        const gmTxt = m.gm_umho ? `${(m.gm_umho / 1000).toFixed(2)}mS` : "-";
-        const is2Txt = m.is2_ma ? `${m.is2_ma}mA` : "-";
-        return `${mark}<code>${m.sku}</code> (Ip ${ipTxt} / Gm ${gmTxt} / Is2 ${is2Txt})`;
+        const ipTxt = m.ip_250 ? (m.ip_250 + "mA") : "-";
+        const gmTxt = m.gm_umho ? ((m.gm_umho / 1000).toFixed(2) + "mS") : "-";
+        const is2Txt = m.is2_ma ? (m.is2_ma + "mA") : "-";
+        return mark + "<code>" + m.sku + "</code> (Ip " + ipTxt + " / Gm " + gmTxt + " / Is2 " + is2Txt + ")";
       }).join("<br>");
-
-      pairBox.innerHTML =
-        `<strong>${labelType} 그룹 대조 (${grp} · ${groupMembers.length}관)</strong><br>` +
-        `Ip 최대편차: <strong>${ipSpread?.toFixed(2) ?? "-"}%</strong> · ` +
-        `Gm 최대편차: <strong>${gmSpread?.toFixed(2) ?? "-"}%</strong> · ` +
-        `HV2 최대편차: <strong>${is2Spread?.toFixed(1) ?? "-"}%</strong>` +
-        `<div style="margin-top:6px;color:#cbd5e1;">${memberLines}</div>`;
+      pairBox.innerHTML = "<strong>" + labelType + " 그룹 대조 (" + grp + " · " + groupMembers.length + "관)</strong><br>Ip 최대편차: <strong>" + (ipSpread != null ? ipSpread.toFixed(2) : "-") + "%</strong> · Gm 최대편차: <strong>" + (gmSpread != null ? gmSpread.toFixed(2) : "-") + "%</strong> · HV2 최대편차: <strong>" + (is2Spread != null ? is2Spread.toFixed(1) : "-") + "%</strong><div style=\"margin-top:6px;color:#cbd5e1;\">" + memberLines + "</div>";
       pairBox.style.display = "block";
     }
   }
-
-  const rows = [
-    ["구분", item.category], ["모델/타이틀", item.model], ["브랜드/아티스트", item.brand],
-    ["측정/상태 요약", item.test_summary], ["페어/그룹", item.match_group], ["공개 메모", item.public_note]
-  ];
-  if (admin) {
-    rows.push(["로트/일자(내부)", item.lot], ["보관 위치(내부)", item.location]);
-  }
-  document.getElementById("rBody").innerHTML = rows.map(([k,v]) => `<div class="mut">${k}</div><div>${v}</div>`).join("");
-
+  const rows = [["구분", item.category], ["모델/타이틀", item.model], ["브랜드/아티스트", item.brand], ["측정/상태 요약", item.test_summary], ["페어/그룹", item.match_group], ["공개 메모", item.public_note]];
+  if (admin) rows.push(["로트/일자(내부)", item.lot], ["보관 위치(내부)", item.location]);
+  document.getElementById("rBody").innerHTML = rows.map(([k,v]) => "<div class=\"mut\">" + k + "</div><div>" + v + "</div>").join("");
   document.getElementById("lblSku").textContent = item.sku;
-  document.getElementById("lblModel").textContent = `${item.brand} ${item.model} · ${item.match_group || "-"}`;
-  document.getElementById("lblSpec").textContent = item.ip_250 && item.gm_umho ? `Ip ${item.ip_250}mA · Gm ${(item.gm_umho/1000).toFixed(2)}mS` : item.test_summary;
+  document.getElementById("lblModel").textContent = item.brand + " " + item.model + " · " + (item.match_group || "-");
+  document.getElementById("lblSpec").textContent = (item.ip_250 && item.gm_umho) ? ("Ip " + item.ip_250 + "mA · Gm " + (item.gm_umho/1000).toFixed(2) + "mS") : item.test_summary;
   renderRealQr(document.getElementById("qrBox"), shareUrl);
 }
-
 async function startScan() {
-  const video = document.getElementById("video");
-  const msg = document.getElementById("statusMsg");
+  const video = document.getElementById("video"); const msg = document.getElementById("statusMsg");
   if (!("BarcodeDetector" in window)) { msg.textContent = "SKU를 직접 입력해 주세요."; return; }
   detector = new BarcodeDetector({ formats: ["qr_code", "code_128"] });
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
@@ -418,91 +286,45 @@ async function startScan() {
   msg.textContent = "카메라 스캔 중…";
   const tick = async () => {
     if (!stream) return;
-    try {
-      const codes = await detector.detect(video);
-      if (codes.length) {
-        const sku = extractSku(codes[0].rawValue);
-        document.getElementById("skuInput").value = sku;
-        renderReport(sku);
-        msg.textContent = `인식 완료: ${sku}`;
-        stopScan(); return;
-      }
-    } catch (_) {}
+    try { const codes = await detector.detect(video); if (codes.length) { const sku = extractSku(codes[0].rawValue); document.getElementById("skuInput").value = sku; renderReport(sku); msg.textContent = "인식 완료: " + sku; stopScan(); return; } } catch (_) {}
     rafId = requestAnimationFrame(tick);
   };
   rafId = requestAnimationFrame(tick);
 }
-function stopScan() {
-  if (rafId) cancelAnimationFrame(rafId);
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null; document.getElementById("video").style.display = "none";
-}
-
-if (isBuyerView) {
-  document.getElementById("staffBar").style.display = "none";
-  document.getElementById("lookupBar").style.display = "none";
-  document.getElementById("printCard").style.display = "none";
-}
-
+function stopScan() { if (rafId) cancelAnimationFrame(rafId); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; document.getElementById("video").style.display = "none"; }
+if (isBuyerView) { document.getElementById("staffBar").style.display = "none"; document.getElementById("lookupBar").style.display = "none"; document.getElementById("printCard").style.display = "none"; }
 document.getElementById("txtImport").onchange = async (e) => {
-  const files = [...(e.target.files || [])];
-  if (!files.length) return;
-  for (const f of files) {
-    const parsed = parseEtracerTxt(await f.text(), f.name);
-    const idx = items.findIndex(x => x.sku === parsed.sku);
-    if (idx >= 0) items[idx] = { ...items[idx], ...parsed }; else items.unshift(parsed);
-  }
-  save(); renderChips(); currentSku = items[0].sku; renderReport(currentSku);
-  document.getElementById("statusMsg").textContent = `eTracer .txt ${files.length}건 반영 완료`;
-  e.target.value = "";
+  const files = Array.from(e.target.files || []); if (!files.length) return;
+  for (const f of files) { const parsed = parseEtracerTxt(await f.text(), f.name); const idx = items.findIndex(x => x.sku === parsed.sku); if (idx >= 0) items[idx] = Object.assign({}, items[idx], parsed); else items.unshift(parsed); }
+  save(); renderChips(); currentSku = items[0].sku; renderReport(currentSku); document.getElementById("statusMsg").textContent = "eTracer .txt " + files.length + "건 반영 완료"; e.target.value = "";
 };
-
 document.getElementById("csvImport").onchange = async (e) => {
-  const f = e.target.files?.[0];
-  if (!f) return;
+  const f = e.target.files && e.target.files[0]; if (!f) return;
   const rows = parseCsvText(await f.text());
-  if (!rows.length) {
-    document.getElementById("statusMsg").textContent = "CSV에서 가져올 SKU 행을 찾지 못했습니다.";
-    e.target.value = "";
-    return;
-  }
-  for (const r of rows) {
-    const idx = items.findIndex(x => x.sku === r.sku);
-    if (idx >= 0) items[idx] = { ...items[idx], ...r }; else items.push(r);
-  }
-  save(); renderChips(); currentSku = rows[0].sku; renderReport(currentSku);
-  document.getElementById("statusMsg").textContent = `CSV ${rows.length}건 반영 완료`;
-  e.target.value = "";
+  if (!rows.length) { document.getElementById("statusMsg").textContent = "CSV에서 가져올 SKU 행을 찾지 못했습니다."; e.target.value = ""; return; }
+  for (const r of rows) { const idx = items.findIndex(x => x.sku === r.sku); if (idx >= 0) items[idx] = Object.assign({}, items[idx], r); else items.push(r); }
+  save(); renderChips(); currentSku = rows[0].sku; renderReport(currentSku); document.getElementById("statusMsg").textContent = "CSV " + rows.length + "건 반영 완료"; e.target.value = "";
 };
-
 document.getElementById("btnScan").onclick = () => startScan().catch(e => { document.getElementById("statusMsg").textContent = "카메라 오류: " + e.message; });
 document.getElementById("btnStop").onclick = stopScan;
 document.getElementById("btnLookup").onclick = () => renderReport(document.getElementById("skuInput").value);
 document.getElementById("adminMode").onchange = () => renderReport(currentSku);
 document.getElementById("btnSaveMeta").onclick = () => {
-  const item = items.find(x => x.sku === currentSku);
-  if (!item) return;
+  const item = items.find(x => x.sku === currentSku); if (!item) return;
   item.status = document.getElementById("statusSelect").value;
   item.match_group = document.getElementById("groupInput").value.trim() || "SINGLE";
   item.location = document.getElementById("locInput").value.trim();
-  save(); renderReport(currentSku);
-  document.getElementById("statusMsg").textContent = `${currentSku} 저장 완료`;
+  save(); renderReport(currentSku); document.getElementById("statusMsg").textContent = currentSku + " 저장 완료";
 };
 document.getElementById("btnExportCsv").onclick = () => {
   const headers = Object.keys(items[0]);
-  const csv = [headers.join(","), ...items.map(r => headers.map(h => `"${String(r[h] ?? "").replaceAll('"','""')}"`).join(","))].join("
-");
+  const csv = [headers.join(",")].concat(items.map(r => headers.map(h => "\"" + String(r[h] ?? "").split("\"").join("\"\"") + "\"").join(","))).join(String.fromCharCode(10));
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "seji_inventory.csv"; a.click();
 };
-document.getElementById("btnResetSeed").onclick = () => {
-  items = cloneSeed(); save(); renderChips(); renderReport(currentSku);
-  document.getElementById("statusMsg").textContent = "초기 데이터로 복원됨";
-};
+document.getElementById("btnResetSeed").onclick = () => { items = cloneSeed(); save(); renderChips(); renderReport(currentSku); document.getElementById("statusMsg").textContent = "초기 데이터로 복원됨"; };
 document.getElementById("btnPrintLabel").onclick = () => window.print();
-
-renderChips();
-renderReport(currentSku);
+renderChips(); renderReport(currentSku);
 </script>
 </body>
 </html>

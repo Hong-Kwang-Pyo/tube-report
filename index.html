@@ -51,7 +51,7 @@
   <div class="wrap">
     <div class="card" id="topCard">
       <h1>SEJI HOLDINGS · QR 성적서 & 재고 스캐너</h1>
-      <div class="mut">싱글·페어·쿼드 성적서 공유 · eTracer .txt / CSV 임포터 · QL-800 55×29mm 라벨</div>
+      <div class="mut">진공관 성적서 자동 동기화(tubes.json) · eTracer .txt / CSV 임포터 · QL-800 55×29mm 라벨</div>
       <div class="row" id="staffBar">
         <button id="btnScan" type="button">카메라 QR 스캔 시작</button>
         <button id="btnStop" type="button" class="sec">정지</button>
@@ -95,6 +95,9 @@
           <button id="btnSaveMeta" type="button">저장</button>
         </div>
         <div class="row">
+          <input id="ghTokenInput" type="password" placeholder="GitHub PAT (선택: 저장 시 tubes.json 자동 반영)" />
+          <button id="btnSyncGithub" type="button">GitHub 자동 동기화</button>
+          <button id="btnExportTubesJson" type="button" class="sec">tubes.json 내보내기</button>
           <button id="btnExportCsv" type="button" class="sec">CSV 내보내기</button>
           <button id="btnResetSeed" type="button" class="sec">초기 데이터 복원</button>
         </div>
@@ -111,22 +114,19 @@
   </div>
 <script>
 const BASE_URL = "https://hong-kwang-pyo.github.io/tube-report/";
-const STORAGE_KEY = "seji_inventory_v6";
-const SEED = [
-  { sku:"SJ-T-EL84-0014", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"PAIR-EL84-14-19", ip_250:43.13, gm_umho:11862, is2_ma:5.17, sec1_ma:48.30, test_summary:"Ip 43.13mA, Sec1 48.30mA (90.3%), Gm 11.86mS (95.5%), Is2 5.17mA", public_note:"Matched pair with #19 (<1% Ip/Gm delta), 6BQ5_triode.etd" },
-  { sku:"SJ-T-EL84-0019", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"PAIR-EL84-14-19", ip_250:43.55, gm_umho:11945, is2_ma:4.41, sec1_ma:47.96, test_summary:"Ip 43.55mA, Sec1 47.96mA (89.6%), Gm 11.95mS (96.2%), Is2 4.41mA", public_note:"Matched pair with #14 (<1% Ip/Gm delta), 6BQ5_triode.etd" },
-  { sku:"SJ-T-EL84-0010", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"SINGLE", ip_250:45.56, gm_umho:11915, is2_ma:5.64, sec1_ma:51.20, test_summary:"Ip 45.56mA, Sec1 51.20mA (95.7%), Gm 11.92mS (95.9%), Is2 5.64mA", public_note:"eTracer 6BQ5_triode.etd (2026-10-31)" },
-  { sku:"SJ-T-ECC83S-0001", category:"TUBE", model:"ECC83S", brand:"JJ Electronic", lot:"LOT-26Q3-B", status:"IN_STOCK", location:"YS-T02-B", match_group:"SINGLE", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"Ip 1.25mA, Gm 1.68mS", public_note:"Low-microphonics preamp test" },
-  { sku:"SJ-CD-0001", category:"CD", model:"Chopin Nocturnes", brand:"Cho Seong-jin", lot:"DG-EU-STD", status:"IN_STOCK", location:"YS-CD01", match_group:"-", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"NM / Rip OK", public_note:"Reference vocal & piano disc" },
-  { sku:"SJ-LP-0001", category:"LP", model:"Clair Obscur OST", brand:"Lorien Testard", lot:"EU-180G", status:"IN_STOCK", location:"YS-LP02", match_group:"-", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"VG+ / Clean sleeve", public_note:"Upright 40cm rack stored" }
-];
+const GH_REPO = "Hong-Kwang-Pyo/tube-report";
+const GH_WORKFLOW = "update-tubes.yml";
+const STORAGE_KEY = "seji_inventory_v7";
+const TOKEN_KEY = "seji_gh_pat_v1";
+const SEED = [{"sku":"SJ-T-EL84-0014","category":"TUBE","model":"EL84","brand":"JJ Electronic","lot":"2026-10-31","status":"IN_STOCK","location":"YS-T01-A","match_group":"PAIR-EL84-14-19","ip_250":43.13,"gm_umho":11862,"is2_ma":5.17,"sec1_ma":48.3,"test_summary":"Ip 43.13mA, Sec1 48.30mA (90.3%), Gm 11.86mS (95.5%), Is2 5.17mA","public_note":"Matched pair with #19 (<1% Ip/Gm delta), 6BQ5_triode.etd"},{"sku":"SJ-T-EL84-0019","category":"TUBE","model":"EL84","brand":"JJ Electronic","lot":"2026-10-31","status":"IN_STOCK","location":"YS-T01-A","match_group":"PAIR-EL84-14-19","ip_250":43.55,"gm_umho":11945,"is2_ma":4.41,"sec1_ma":47.96,"test_summary":"Ip 43.55mA, Sec1 47.96mA (89.6%), Gm 11.95mS (96.2%), Is2 4.41mA","public_note":"Matched pair with #14 (<1% Ip/Gm delta), 6BQ5_triode.etd"},{"sku":"SJ-T-EL84-0010","category":"TUBE","model":"EL84","brand":"JJ Electronic","lot":"2026-10-31","status":"IN_STOCK","location":"YS-T01-A","match_group":"SINGLE","ip_250":45.56,"gm_umho":11915,"is2_ma":5.64,"sec1_ma":51.2,"test_summary":"Ip 45.56mA, Sec1 51.20mA (95.7%), Gm 11.92mS (95.9%), Is2 5.64mA","public_note":"eTracer 6BQ5_triode.etd (2026-10-31)"},{"sku":"SJ-T-ECC83S-0001","category":"TUBE","model":"ECC83S","brand":"JJ Electronic","lot":"LOT-26Q3-B","status":"IN_STOCK","location":"YS-T02-B","match_group":"SINGLE","ip_250":null,"gm_umho":null,"is2_ma":null,"sec1_ma":null,"test_summary":"Ip 1.25mA, Gm 1.68mS","public_note":"Low-microphonics preamp test"}];
 const cloneSeed = () => JSON.parse(JSON.stringify(SEED));
 let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || cloneSeed();
 const params = new URLSearchParams(location.search);
 const isBuyerView = params.get("view") === "buyer";
-let currentSku = (params.get("sku") || items[0].sku).toUpperCase();
+let currentSku = (params.get("sku") || (items[0] && items[0].sku) || "SJ-T-EL84-0014").toUpperCase();
 let stream = null, rafId = null, detector = null;
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+const onlyTubes = (arr) => arr.filter(x => String(x.category || "TUBE").toUpperCase() === "TUBE");
 const spreadPct = (vals) => {
   const nums = vals.filter((v) => typeof v === "number" && !Number.isNaN(v) && v > 0);
   if (nums.length < 2) return null;
@@ -192,7 +192,7 @@ function parseCsvText(text) {
     headers.forEach((h, idx) => { rec[h] = (cols[idx] ?? "").trim(); });
     if (!rec.sku) continue;
     rows.push({
-      sku: rec.sku.toUpperCase(), category: rec.category || "CD", model: rec.model || "", brand: rec.brand || "",
+      sku: rec.sku.toUpperCase(), category: (rec.category || "CD").toUpperCase(), model: rec.model || "", brand: rec.brand || "",
       lot: rec.lot || "", status: rec.status || "IN_STOCK", location: rec.location || "", match_group: rec.match_group || "-",
       ip_250: numOrNull(rec.ip_250), gm_umho: numOrNull(rec.gm_umho), is2_ma: numOrNull(rec.is2_ma), sec1_ma: numOrNull(rec.sec1_ma),
       test_summary: rec.test_summary || "", public_note: rec.public_note || ""
@@ -221,7 +221,8 @@ function renderChips() {
 function renderReport(skuInput) {
   const sku = extractSku(skuInput);
   const admin = !isBuyerView && document.getElementById("adminMode").checked;
-  const item = items.find(x => x.sku === sku);
+  const pool = isBuyerView ? onlyTubes(items) : items;
+  const item = pool.find(x => x.sku === sku);
   document.getElementById("adminControls").style.display = admin ? "block" : "none";
   const pairBadge = document.getElementById("rPairBadge");
   const screenBadge = document.getElementById("rScreenBadge");
@@ -229,8 +230,10 @@ function renderReport(skuInput) {
   pairBadge.style.display = screenBadge.style.display = pairBox.style.display = "none";
   if (!item) {
     document.getElementById("rSku").textContent = sku || "NOT FOUND";
-    document.getElementById("rStatus").textContent = "MISSING";
-    document.getElementById("rBody").innerHTML = "<div class=\"mut\">등록되지 않은 SKU입니다.</div>";
+    document.getElementById("rStatus").textContent = isBuyerView ? "TUBE_ONLY" : "MISSING";
+    document.getElementById("rBody").innerHTML = isBuyerView
+      ? "<div class=\"mut\">진공관(TUBE) 전용 성적서 페이지입니다. LP·CD는 비공개입니다.</div>"
+      : "<div class=\"mut\">등록되지 않은 SKU입니다.</div>";
     return;
   }
   currentSku = item.sku;
@@ -277,6 +280,53 @@ function renderReport(skuInput) {
   document.getElementById("lblSpec").textContent = (item.ip_250 && item.gm_umho) ? ("Ip " + item.ip_250 + "mA · Gm " + (item.gm_umho/1000).toFixed(2) + "mS") : item.test_summary;
   renderRealQr(document.getElementById("qrBox"), shareUrl);
 }
+async function loadRemoteTubes() {
+  try {
+    const res = await fetch("./tubes.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (!Array.isArray(remote) || !remote.length) return;
+    const remoteTubes = onlyTubes(remote);
+    if (isBuyerView) {
+      items = remoteTubes;
+    } else {
+      const nonTubes = items.filter(x => String(x.category || "TUBE").toUpperCase() !== "TUBE");
+      const map = new Map();
+      remoteTubes.forEach(x => map.set(x.sku, x));
+      items.filter(x => String(x.category || "TUBE").toUpperCase() === "TUBE").forEach(x => { if (!map.has(x.sku)) map.set(x.sku, x); });
+      items = Array.from(map.values()).concat(nonTubes);
+      save();
+    }
+    renderChips();
+    renderReport(currentSku);
+    document.getElementById("statusMsg").textContent = "tubes.json 동기화됨 (" + remoteTubes.length + "관)";
+  } catch (_) {}
+}
+async function syncTubesToGithub() {
+  const tokenInput = document.getElementById("ghTokenInput");
+  const token = (tokenInput.value || localStorage.getItem(TOKEN_KEY) || "").trim();
+  if (!token) {
+    document.getElementById("statusMsg").textContent = "GitHub PAT를 입력해 주세요 (workflow dispatch 권한 필요).";
+    return;
+  }
+  localStorage.setItem(TOKEN_KEY, token);
+  const tubesPayload = onlyTubes(items);
+  const utf8Bytes = new TextEncoder().encode(JSON.stringify(tubesPayload));
+  let bin = "";
+  utf8Bytes.forEach(b => { bin += String.fromCharCode(b); });
+  const b64 = btoa(bin);
+  const url = "https://api.github.com/repos/" + GH_REPO + "/actions/workflows/" + GH_WORKFLOW + "/dispatches";
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+    body: JSON.stringify({ ref: "main", inputs: { tubes_json_b64: b64 } })
+  });
+  if (res.status === 204 || res.ok) {
+    document.getElementById("statusMsg").textContent = "GitHub 자동 반영 요청 완료 (1~2분 뒤 구매자 폰 반영)";
+  } else {
+    document.getElementById("statusMsg").textContent = "GitHub 반영 실패 (HTTP " + res.status + ")";
+  }
+}
 async function startScan() {
   const video = document.getElementById("video"); const msg = document.getElementById("statusMsg");
   if (!("BarcodeDetector" in window)) { msg.textContent = "SKU를 직접 입력해 주세요."; return; }
@@ -293,6 +343,7 @@ async function startScan() {
 }
 function stopScan() { if (rafId) cancelAnimationFrame(rafId); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; document.getElementById("video").style.display = "none"; }
 if (isBuyerView) { document.getElementById("staffBar").style.display = "none"; document.getElementById("lookupBar").style.display = "none"; document.getElementById("printCard").style.display = "none"; }
+const savedPat = localStorage.getItem(TOKEN_KEY); if (savedPat) document.getElementById("ghTokenInput").value = savedPat;
 document.getElementById("txtImport").onchange = async (e) => {
   const files = Array.from(e.target.files || []); if (!files.length) return;
   for (const f of files) { const parsed = parseEtracerTxt(await f.text(), f.name); const idx = items.findIndex(x => x.sku === parsed.sku); if (idx >= 0) items[idx] = Object.assign({}, items[idx], parsed); else items.unshift(parsed); }
@@ -316,6 +367,11 @@ document.getElementById("btnSaveMeta").onclick = () => {
   item.location = document.getElementById("locInput").value.trim();
   save(); renderReport(currentSku); document.getElementById("statusMsg").textContent = currentSku + " 저장 완료";
 };
+document.getElementById("btnSyncGithub").onclick = () => syncTubesToGithub().catch(e => { document.getElementById("statusMsg").textContent = "동기화 오류: " + e.message; });
+document.getElementById("btnExportTubesJson").onclick = () => {
+  const blob = new Blob([JSON.stringify(onlyTubes(items), null, 2)], { type: "application/json;charset=utf-8;" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tubes.json"; a.click();
+};
 document.getElementById("btnExportCsv").onclick = () => {
   const headers = Object.keys(items[0]);
   const csv = [headers.join(",")].concat(items.map(r => headers.map(h => "\"" + String(r[h] ?? "").split("\"").join("\"\"") + "\"").join(","))).join(String.fromCharCode(10));
@@ -324,7 +380,7 @@ document.getElementById("btnExportCsv").onclick = () => {
 };
 document.getElementById("btnResetSeed").onclick = () => { items = cloneSeed(); save(); renderChips(); renderReport(currentSku); document.getElementById("statusMsg").textContent = "초기 데이터로 복원됨"; };
 document.getElementById("btnPrintLabel").onclick = () => window.print();
-renderChips(); renderReport(currentSku);
+renderChips(); renderReport(currentSku); loadRemoteTubes();
 </script>
 </body>
 </html>

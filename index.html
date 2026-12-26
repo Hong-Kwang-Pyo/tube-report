@@ -236,7 +236,8 @@ function parseEtracerTxt(text, fileName = "") {
   const seq = numMatch ? numMatch[1].padStart(4, "0") : String(Math.floor(Math.random()*900+100)).padStart(4, "0");
   const modelMatch = fileName.match(/([A-Z0-9]+)_/i);
   const model = (modelMatch?.[1] || "EL84").toUpperCase();
-  const row250 = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.startsWith("(") && l.endsWith(")"))
+  const row250 = text.split(/?
+/).map(l => l.trim()).filter(l => l.startsWith("(") && l.endsWith(")"))
     .map(l => l.slice(1, -1).split(",").map(Number))
     .find(v => Math.abs(v[0] + 7.3) < 0.2 && Math.abs(v[1] - 250) < 5);
   const ipVal = row250 ? row250[2] : (i1 ? Number(i1) : null);
@@ -258,7 +259,7 @@ function parseCsvLine(line) {
     if (ch === '"') {
       if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
       else inQ = !inQ;
-    } else if (ch === ',' && !inQ) {
+    } else if (ch === "," && !inQ) {
       out.push(cur); cur = "";
     } else {
       cur += ch;
@@ -269,7 +270,8 @@ function parseCsvLine(line) {
 }
 
 function parseCsvText(text) {
-  const lines = text.replace(/^﻿/, "").split(/?
+  const clean = text.replace(/^﻿/, "");
+  const lines = clean.split(/?
 /).filter(l => l.trim());
   if (lines.length < 2) return [];
   const headers = parseCsvLine(lines[0]).map(h => h.trim());
@@ -488,7 +490,8 @@ document.getElementById("btnSaveMeta").onclick = () => {
 };
 document.getElementById("btnExportCsv").onclick = () => {
   const headers = Object.keys(items[0]);
-  const csv = [headers.join(","), ...items.map(r => headers.map(h => `"${String(r[h] ?? "").replaceAll('"','""')}"`).join(","))].join("\n");
+  const csv = [headers.join(","), ...items.map(r => headers.map(h => `"${String(r[h] ?? "").replaceAll('"','""')}"`).join(","))].join("
+");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "seji_inventory.csv"; a.click();
 };

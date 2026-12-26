@@ -24,7 +24,7 @@
     .badge.pair { color:var(--acc); border-color:#0284c7; }
     .badge.warn { color:var(--warn); border-color:#b45309; }
     .kv { display:grid; grid-template-columns:150px 1fr; gap:7px 10px; margin-top:12px; font-size:.98rem; }
-    .pairBox { margin-top:12px; padding:10px 12px; border-radius:10px; background:#0f172a; border:1px solid var(--line); font-size:.92rem; }
+    .pairBox { margin-top:12px; padding:10px 12px; border-radius:10px; background:#0f172a; border:1px solid var(--line); font-size:.92rem; line-height:1.45; }
     .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
     .chip { font-size:.86rem; padding:6px 10px; border-radius:999px; background:#0f172a; border:1px solid var(--line); color:var(--txt); cursor:pointer; }
     .urlBox { margin-top:8px; padding:8px 10px; border-radius:8px; background:#0f172a; border:1px solid var(--line); font-size:.85rem; color:#bae6fd; word-break:break-all; }
@@ -86,7 +86,7 @@
   <div class="wrap">
     <div class="card" id="topCard">
       <h1>SEJI HOLDINGS · QR 성적서 & 재고 스캐너</h1>
-      <div class="mut">주소 기반 성적서 공유 · eTracer .txt 임포터 · QL-800 55×29mm 라벨</div>
+      <div class="mut">싱글·페어·쿼드 성적서 공유 · eTracer .txt 임포터 · QL-800 55×29mm 라벨</div>
       <div class="row" id="staffBar">
         <button id="btnScan">카메라 QR 스캔 시작</button>
         <button id="btnStop" class="sec">정지</button>
@@ -127,7 +127,7 @@
             <option value="RESERVED">RESERVED</option>
             <option value="SOLD">SOLD</option>
           </select>
-          <input id="groupInput" placeholder="페어 그룹 (예: PAIR-EL84-14-19)" />
+          <input id="groupInput" placeholder="SINGLE / PAIR-... / QUAD-..." />
           <input id="locInput" placeholder="보관 위치 (예: YS-T01-A)" />
           <button id="btnSaveMeta">저장</button>
         </div>
@@ -159,9 +159,8 @@
   </div>
 
 <script>
-// 실제 배포 후에는 아래 BASE_URL을 본인 웹 주소로 고정하세요 (예: "https://seji-holdings.github.io/tube-report/index.html")
 const BASE_URL = "https://hong-kwang-pyo.github.io/tube-report/";
-const STORAGE_KEY = "seji_inventory_v5";
+const STORAGE_KEY = "seji_inventory_v6";
 
 const SEED = [
   { sku:"SJ-T-EL84-0014", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"PAIR-EL84-14-19", ip_250:43.13, gm_umho:11862, is2_ma:5.17, sec1_ma:48.30, test_summary:"Ip 43.13mA, Sec1 48.30mA (90.3%), Gm 11.86mS (95.5%), Is2 5.17mA", public_note:"Matched pair with #19 (<1% Ip/Gm delta), 6BQ5_triode.etd" },
@@ -172,14 +171,20 @@ const SEED = [
   { sku:"SJ-LP-0001", category:"LP", model:"Clair Obscur OST", brand:"Lorien Testard", lot:"EU-180G", status:"IN_STOCK", location:"YS-LP02", match_group:"-", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"VG+ / Clean sleeve", public_note:"Upright 40cm rack stored" }
 ];
 
-let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(SEED);
+const cloneSeed = () => JSON.parse(JSON.stringify(SEED));
+let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || cloneSeed();
 const params = new URLSearchParams(location.search);
 const isBuyerView = params.get("view") === "buyer";
 let currentSku = (params.get("sku") || items[0].sku).toUpperCase();
 let stream = null, rafId = null, detector = null;
 
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-const pctDiff = (a, b) => (a && b) ? (Math.abs(a - b) / ((a + b) / 2)) * 100 : null;
+const spreadPct = (vals) => {
+  const nums = vals.filter((v) => typeof v === "number" && !Number.isNaN(v) && v > 0);
+  if (nums.length < 2) return null;
+  const avg = nums.reduce((s, x) => s + x, 0) / nums.length;
+  return avg ? ((Math.max(...nums) - Math.min(...nums)) / avg) * 100 : null;
+};
 const extractSku = (raw) => {
   try {
     const u = new URL(raw);
@@ -190,8 +195,9 @@ const extractSku = (raw) => {
   return m ? m[0] : String(raw || "").trim().toUpperCase();
 };
 const buildReportUrl = (sku) => {
-  const base = BASE_URL || (location.protocol.startsWith("http") ? (location.origin + location.pathname) : "https://seji-holdings.example/report.html");
-  return `${base}?sku=${encodeURIComponent(sku)}&view=buyer`;
+  const base = BASE_URL || (location.protocol.startsWith("http") ? (location.origin + location.pathname) : "https://hong-kwang-pyo.github.io/tube-report/");
+  const cleanBase = base.endsWith("/") || base.endsWith(".html") ? base : `${base}/`;
+  return `${cleanBase}?sku=${encodeURIComponent(sku)}&view=buyer`;
 };
 
 function parseEtracerTxt(text, fileName = "") {
@@ -270,24 +276,44 @@ function renderReport(skuInput) {
   document.getElementById("groupInput").value = item.match_group || "";
   document.getElementById("locInput").value = item.location || "";
 
-  if (item.match_group && item.match_group !== "SINGLE" && item.match_group !== "-") {
-    const mates = items.filter(x => x.match_group === item.match_group && x.sku !== item.sku);
-    if (mates.length) {
-      const mate = mates[0];
-      const ipDelta = pctDiff(item.ip_250, mate.ip_250);
-      const gmDelta = pctDiff(item.gm_umho, mate.gm_umho);
-      const is2Delta = pctDiff(item.is2_ma, mate.is2_ma);
-      if (ipDelta !== null && gmDelta !== null) {
-        const maxDelta = Math.max(ipDelta, gmDelta);
-        pairBadge.textContent = maxDelta <= 1 ? `MATCHED PAIR (${maxDelta.toFixed(2)}%)` : `PAIR Δ ${maxDelta.toFixed(2)}%`;
+  const grp = (item.match_group || "").trim();
+  if (grp && grp !== "SINGLE" && grp !== "-") {
+    const groupMembers = items.filter(x => x.match_group === grp);
+    if (groupMembers.length >= 2) {
+      const isQuad = grp.toUpperCase().startsWith("QUAD") || groupMembers.length >= 4;
+      const labelType = isQuad ? "QUAD" : "PAIR";
+      const ipSpread = spreadPct(groupMembers.map(x => x.ip_250));
+      const gmSpread = spreadPct(groupMembers.map(x => x.gm_umho));
+      const is2Spread = spreadPct(groupMembers.map(x => x.is2_ma));
+
+      const coreVals = [ipSpread, gmSpread].filter(v => v !== null);
+      if (coreVals.length) {
+        const maxCore = Math.max(...coreVals);
+        const tol = isQuad ? 2.0 : 1.0;
+        pairBadge.textContent = maxCore <= tol
+          ? `MATCHED ${labelType} (${maxCore.toFixed(2)}%)`
+          : `${labelType} Δ ${maxCore.toFixed(2)}%`;
         pairBadge.style.display = "inline-block";
       }
-      if (is2Delta !== null && is2Delta >= 10) {
-        screenBadge.textContent = `SCREEN Δ ${is2Delta.toFixed(1)}%`;
+      if (is2Spread !== null && is2Spread >= 10) {
+        screenBadge.textContent = `SCREEN Δ ${is2Spread.toFixed(1)}%`;
         screenBadge.style.display = "inline-block";
       }
-      pairBox.innerHTML = `<strong>페어 대조 (${item.match_group})</strong> vs <code>${mate.sku}</code><br>` +
-        `HV1_I 편차: <strong>${ipDelta?.toFixed(2) ?? "-"}%</strong> · Gm 편차: <strong>${gmDelta?.toFixed(2) ?? "-"}%</strong> · HV2 편차: <strong>${is2Delta?.toFixed(1) ?? "-"}%</strong>`;
+
+      const memberLines = groupMembers.map(m => {
+        const mark = m.sku === item.sku ? "▶ " : "• ";
+        const ipTxt = m.ip_250 ? `${m.ip_250}mA` : "-";
+        const gmTxt = m.gm_umho ? `${(m.gm_umho / 1000).toFixed(2)}mS` : "-";
+        const is2Txt = m.is2_ma ? `${m.is2_ma}mA` : "-";
+        return `${mark}<code>${m.sku}</code> (Ip ${ipTxt} / Gm ${gmTxt} / Is2 ${is2Txt})`;
+      }).join("<br>");
+
+      pairBox.innerHTML =
+        `<strong>${labelType} 그룹 대조 (${grp} · ${groupMembers.length}관)</strong><br>` +
+        `Ip 최대편차: <strong>${ipSpread?.toFixed(2) ?? "-"}%</strong> · ` +
+        `Gm 최대편차: <strong>${gmSpread?.toFixed(2) ?? "-"}%</strong> · ` +
+        `HV2 최대편차: <strong>${is2Spread?.toFixed(1) ?? "-"}%</strong>` +
+        `<div style="margin-top:6px;color:#cbd5e1;">${memberLines}</div>`;
       pairBox.style.display = "block";
     }
   }
@@ -375,7 +401,7 @@ document.getElementById("btnExportCsv").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "seji_inventory.csv"; a.click();
 };
 document.getElementById("btnResetSeed").onclick = () => {
-  items = structuredClone(SEED); save(); renderChips(); renderReport(currentSku);
+  items = cloneSeed(); save(); renderChips(); renderReport(currentSku);
   document.getElementById("statusMsg").textContent = "초기 데이터로 복원됨";
 };
 document.getElementById("btnPrintLabel").onclick = () => window.print();

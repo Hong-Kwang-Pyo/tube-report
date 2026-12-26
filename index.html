@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SEJI 성적서 · QR 스캐너 · QL-800 라벨</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --txt:#f8fafc; --mut:#94a3b8; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:16px; }
+    .wrap { max-width:820px; margin:0 auto; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+    h1 { margin:0 0 6px; font-size:1.25rem; }
+    .mut { color:var(--mut); font-size:.95rem; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+    input, select, button { border-radius:8px; border:1px solid var(--line); padding:11px 13px; font-size:1rem; }
+    input, select { background:#0f172a; color:var(--txt); flex:1; min-width:160px; }
+    button { background:var(--acc); color:#06202a; font-weight:700; cursor:pointer; border:none; }
+    button.sec { background:#334155; color:var(--txt); }
+    video { width:100%; max-height:280px; border-radius:10px; background:#000; margin-top:10px; display:none; }
+    .badges { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:.85rem; background:#0f172a; border:1px solid var(--line); color:var(--ok); }
+    .badge.pair { color:var(--acc); border-color:#0284c7; }
+    .badge.warn { color:var(--warn); border-color:#b45309; }
+    .kv { display:grid; grid-template-columns:150px 1fr; gap:7px 10px; margin-top:12px; font-size:.98rem; }
+    .pairBox { margin-top:12px; padding:10px 12px; border-radius:10px; background:#0f172a; border:1px solid var(--line); font-size:.92rem; }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .chip { font-size:.86rem; padding:6px 10px; border-radius:999px; background:#0f172a; border:1px solid var(--line); color:var(--txt); cursor:pointer; }
+    .urlBox { margin-top:8px; padding:8px 10px; border-radius:8px; background:#0f172a; border:1px solid var(--line); font-size:.85rem; color:#bae6fd; word-break:break-all; }
+
+    /* QL-800 55x29mm 가로 라벨 */
+    .labelWrap { margin-top:12px; display:flex; justify-content:center; }
+    .label29 {
+      width: 340px;
+      height: 159px;
+      background: #fff;
+      color: #000;
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 12px;
+      align-items: center;
+      border: 1px dashed #64748b;
+    }
+    .labelMeta { font-size: 13px; line-height: 1.4; overflow: hidden; }
+    .labelSku { font-size: 16px; font-weight: 800; letter-spacing: .2px; }
+
+    @page { size: 55mm 29mm landscape; margin: 0; }
+    @media print {
+      html, body {
+        width: 55mm !important;
+        height: 29mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+      }
+      body * { visibility: hidden !important; }
+      .label29, .label29 * { visibility: visible !important; }
+      .label29 {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 55mm !important;
+        height: 29mm !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 1.5mm 2mm !important;
+        grid-template-columns: 23mm 1fr !important;
+        gap: 2mm !important;
+        page-break-after: avoid !important;
+        break-after: page !important;
+      }
+      #qrBox img, #qrBox canvas, #qrBox svg {
+        width: 22mm !important;
+        height: 22mm !important;
+      }
+      .labelSku { font-size: 9.5pt !important; }
+      .labelMeta { font-size: 7.5pt !important; line-height: 1.25 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="topCard">
+      <h1>SEJI HOLDINGS · QR 성적서 & 재고 스캐너</h1>
+      <div class="mut">주소 기반 성적서 공유 · eTracer .txt 임포터 · QL-800 55×29mm 라벨</div>
+      <div class="row" id="staffBar">
+        <button id="btnScan">카메라 QR 스캔 시작</button>
+        <button id="btnStop" class="sec">정지</button>
+        <label class="sec" style="display:inline-flex;align-items:center;gap:6px;padding:11px 13px;border-radius:8px;cursor:pointer;">
+          <input id="adminMode" type="checkbox" style="min-width:auto;margin:0;" /> 관리자 모드
+        </label>
+        <label class="sec" style="display:inline-flex;align-items:center;gap:6px;padding:11px 13px;border-radius:8px;cursor:pointer;">
+          eTracer .txt 일괄 가져오기
+          <input id="txtImport" type="file" accept=".txt" multiple style="display:none;" />
+        </label>
+      </div>
+      <video id="video" playsinline muted></video>
+      <div class="row" id="lookupBar">
+        <input id="skuInput" placeholder="SKU 입력 (예: SJ-T-EL84-0014)" />
+        <button id="btnLookup">조회</button>
+      </div>
+      <div class="chips" id="sampleChips"></div>
+      <div id="statusMsg" class="mut" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card" id="reportCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong id="rSku" style="font-size:1.15rem;">SJ-T-EL84-0014</strong>
+        <div class="badges">
+          <span class="badge" id="rStatus">IN_STOCK</span>
+          <span class="badge pair" id="rPairBadge" style="display:none;"></span>
+          <span class="badge warn" id="rScreenBadge" style="display:none;"></span>
+        </div>
+      </div>
+      <div class="kv" id="rBody"></div>
+      <div class="pairBox" id="rPairBox" style="display:none;"></div>
+      <div class="urlBox" id="shareUrlBox"></div>
+
+      <div id="adminControls" style="display:none;margin-top:14px;">
+        <div class="row">
+          <select id="statusSelect">
+            <option value="IN_STOCK">IN_STOCK</option>
+            <option value="RESERVED">RESERVED</option>
+            <option value="SOLD">SOLD</option>
+          </select>
+          <input id="groupInput" placeholder="페어 그룹 (예: PAIR-EL84-14-19)" />
+          <input id="locInput" placeholder="보관 위치 (예: YS-T01-A)" />
+          <button id="btnSaveMeta">저장</button>
+        </div>
+        <div class="row">
+          <button id="btnExportCsv" class="sec">CSV 내보내기</button>
+          <button id="btnResetSeed" class="sec">초기 데이터 복원</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="printCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>Brother QL-800 (55×29mm 가로) 라벨 미리보기</strong>
+        <button id="btnPrintLabel">라벨 1장 인쇄</button>
+      </div>
+      <div class="mut" style="margin-top:4px;">QR에 성적서 주소가 들어갑니다. 인쇄 시 여백 없음·머리글/바닥글 해제.</div>
+      <div class="labelWrap">
+        <div class="label29">
+          <div id="qrBox"></div>
+          <div class="labelMeta">
+            <div class="labelSku" id="lblSku">SJ-T-EL84-0014</div>
+            <div id="lblModel">JJ EL84 · PAIR-EL84-14-19</div>
+            <div id="lblSpec">Ip 43.1mA · Gm 11.9mS</div>
+            <div id="lblSub" style="color:#475569;">SEJI HOLDINGS</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// 실제 배포 후에는 아래 BASE_URL을 본인 웹 주소로 고정하세요 (예: "https://seji-holdings.github.io/tube-report/index.html")
+const BASE_URL = "https://hong-kwang-pyo.github.io/tube-report/";
+const STORAGE_KEY = "seji_inventory_v5";
+
+const SEED = [
+  { sku:"SJ-T-EL84-0014", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"PAIR-EL84-14-19", ip_250:43.13, gm_umho:11862, is2_ma:5.17, sec1_ma:48.30, test_summary:"Ip 43.13mA, Sec1 48.30mA (90.3%), Gm 11.86mS (95.5%), Is2 5.17mA", public_note:"Matched pair with #19 (<1% Ip/Gm delta), 6BQ5_triode.etd" },
+  { sku:"SJ-T-EL84-0019", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"PAIR-EL84-14-19", ip_250:43.55, gm_umho:11945, is2_ma:4.41, sec1_ma:47.96, test_summary:"Ip 43.55mA, Sec1 47.96mA (89.6%), Gm 11.95mS (96.2%), Is2 4.41mA", public_note:"Matched pair with #14 (<1% Ip/Gm delta), 6BQ5_triode.etd" },
+  { sku:"SJ-T-EL84-0010", category:"TUBE", model:"EL84", brand:"JJ Electronic", lot:"2026-10-31", status:"IN_STOCK", location:"YS-T01-A", match_group:"SINGLE", ip_250:45.56, gm_umho:11915, is2_ma:5.64, sec1_ma:51.20, test_summary:"Ip 45.56mA, Sec1 51.20mA (95.7%), Gm 11.92mS (95.9%), Is2 5.64mA", public_note:"eTracer 6BQ5_triode.etd (2026-10-31)" },
+  { sku:"SJ-T-ECC83S-0001", category:"TUBE", model:"ECC83S", brand:"JJ Electronic", lot:"LOT-26Q3-B", status:"IN_STOCK", location:"YS-T02-B", match_group:"SINGLE", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"Ip 1.25mA, Gm 1.68mS", public_note:"Low-microphonics preamp test" },
+  { sku:"SJ-CD-0001", category:"CD", model:"Chopin Nocturnes", brand:"Cho Seong-jin", lot:"DG-EU-STD", status:"IN_STOCK", location:"YS-CD01", match_group:"-", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"NM / Rip OK", public_note:"Reference vocal & piano disc" },
+  { sku:"SJ-LP-0001", category:"LP", model:"Clair Obscur OST", brand:"Lorien Testard", lot:"EU-180G", status:"IN_STOCK", location:"YS-LP02", match_group:"-", ip_250:null, gm_umho:null, is2_ma:null, sec1_ma:null, test_summary:"VG+ / Clean sleeve", public_note:"Upright 40cm rack stored" }
+];
+
+let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(SEED);
+const params = new URLSearchParams(location.search);
+const isBuyerView = params.get("view") === "buyer";
+let currentSku = (params.get("sku") || items[0].sku).toUpperCase();
+let stream = null, rafId = null, detector = null;
+
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+const pctDiff = (a, b) => (a && b) ? (Math.abs(a - b) / ((a + b) / 2)) * 100 : null;
+const extractSku = (raw) => {
+  try {
+    const u = new URL(raw);
+    const q = u.searchParams.get("sku");
+    if (q) return q.trim().toUpperCase();
+  } catch (_) {}
+  const m = String(raw || "").toUpperCase().match(/SJ-[A-Z0-9-]+/);
+  return m ? m[0] : String(raw || "").trim().toUpperCase();
+};
+const buildReportUrl = (sku) => {
+  const base = BASE_URL || (location.protocol.startsWith("http") ? (location.origin + location.pathname) : "https://seji-holdings.example/report.html");
+  return `${base}?sku=${encodeURIComponent(sku)}&view=buyer`;
+};
+
+function parseEtracerTxt(text, fileName = "") {
+  const get = (re) => (text.match(re)?.[1] ?? "").trim();
+  const date = get(/Date and Time:\s*(.+)/);
+  const cfg = get(/Test configuration file:(.+)/);
+  const i1 = get(/Section 1 Parameters[\s\S]*?current:([0-9.]+)\s*mA/);
+  const pct1 = get(/Section 1 Parameters[\s\S]*?percent:\s*([0-9.]+)\s*%/);
+  const gm = get(/gm:([0-9.]+)\s*umhos/);
+  const gmPct = get(/gm:[\s\S]*?percent:\s*([0-9.]+)\s*%/);
+  const i2 = get(/Section 2 Parameters[\s\S]*?current:([0-9.]+)\s*mA/);
+  const numMatch = fileName.match(/_(\d+)\.txt$/i);
+  const seq = numMatch ? numMatch[1].padStart(4, "0") : String(Math.floor(Math.random()*900+100)).padStart(4, "0");
+  const modelMatch = fileName.match(/([A-Z0-9]+)_/i);
+  const model = (modelMatch?.[1] || "EL84").toUpperCase();
+  const row250 = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.startsWith("(") && l.endsWith(")"))
+    .map(l => l.slice(1, -1).split(",").map(Number))
+    .find(v => Math.abs(v[0] + 7.3) < 0.2 && Math.abs(v[1] - 250) < 5);
+  const ipVal = row250 ? row250[2] : (i1 ? Number(i1) : null);
+  const is2Val = i2 ? Number(i2) : (row250 ? row250[4] : null);
+  return {
+    sku: `SJ-T-${model}-${seq}`, category: "TUBE", model, brand: "JJ Electronic",
+    lot: date.slice(0, 10) || "IMPORTED", status: "IN_STOCK", location: "", match_group: "SINGLE",
+    ip_250: ipVal, gm_umho: gm ? Number(gm) : null, is2_ma: is2Val, sec1_ma: i1 ? Number(i1) : null,
+    test_summary: `Ip ${ipVal ?? "-"}mA, Sec1 ${i1 ?? "-"}mA (${pct1 || "-"}%), Gm ${gm ? (Number(gm)/1000).toFixed(2) : "-"}mS (${gmPct || "-"}%), Is2 ${is2Val ?? "-"}mA`,
+    public_note: `${cfg || "eTracer"} tested ${date || fileName}`
+  };
+}
+
+function renderRealQr(targetEl, urlText) {
+  targetEl.innerHTML = "";
+  if (window.QRCode) {
+    new QRCode(targetEl, { text: String(urlText), width: 104, height: 104, correctLevel: QRCode.CorrectLevel.L });
+  } else {
+    targetEl.innerHTML = `<div style="font-size:10px;font-weight:800;border:2px solid #000;padding:6px;text-align:center;">${urlText}</div>`;
+  }
+}
+
+function renderChips() {
+  const el = document.getElementById("sampleChips");
+  if (isBuyerView) { el.style.display = "none"; return; }
+  el.innerHTML = "";
+  items.forEach(it => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = it.sku;
+    b.onclick = () => { document.getElementById("skuInput").value = it.sku; renderReport(it.sku); };
+    el.appendChild(b);
+  });
+}
+
+function renderReport(skuInput) {
+  const sku = extractSku(skuInput);
+  const admin = !isBuyerView && document.getElementById("adminMode").checked;
+  const item = items.find(x => x.sku === sku);
+  document.getElementById("adminControls").style.display = admin ? "block" : "none";
+
+  const pairBadge = document.getElementById("rPairBadge");
+  const screenBadge = document.getElementById("rScreenBadge");
+  const pairBox = document.getElementById("rPairBox");
+  pairBadge.style.display = screenBadge.style.display = pairBox.style.display = "none";
+
+  if (!item) {
+    document.getElementById("rSku").textContent = sku || "NOT FOUND";
+    document.getElementById("rStatus").textContent = "MISSING";
+    document.getElementById("rBody").innerHTML = `<div class="mut">등록되지 않은 SKU입니다.</div>`;
+    return;
+  }
+
+  currentSku = item.sku;
+  const shareUrl = buildReportUrl(item.sku);
+  document.getElementById("shareUrlBox").textContent = `성적서 주소: ${shareUrl}`;
+  document.getElementById("rSku").textContent = item.sku;
+  document.getElementById("rStatus").textContent = item.status;
+  document.getElementById("statusSelect").value = item.status;
+  document.getElementById("groupInput").value = item.match_group || "";
+  document.getElementById("locInput").value = item.location || "";
+
+  if (item.match_group && item.match_group !== "SINGLE" && item.match_group !== "-") {
+    const mates = items.filter(x => x.match_group === item.match_group && x.sku !== item.sku);
+    if (mates.length) {
+      const mate = mates[0];
+      const ipDelta = pctDiff(item.ip_250, mate.ip_250);
+      const gmDelta = pctDiff(item.gm_umho, mate.gm_umho);
+      const is2Delta = pctDiff(item.is2_ma, mate.is2_ma);
+      if (ipDelta !== null && gmDelta !== null) {
+        const maxDelta = Math.max(ipDelta, gmDelta);
+        pairBadge.textContent = maxDelta <= 1 ? `MATCHED PAIR (${maxDelta.toFixed(2)}%)` : `PAIR Δ ${maxDelta.toFixed(2)}%`;
+        pairBadge.style.display = "inline-block";
+      }
+      if (is2Delta !== null && is2Delta >= 10) {
+        screenBadge.textContent = `SCREEN Δ ${is2Delta.toFixed(1)}%`;
+        screenBadge.style.display = "inline-block";
+      }
+      pairBox.innerHTML = `<strong>페어 대조 (${item.match_group})</strong> vs <code>${mate.sku}</code><br>` +
+        `HV1_I 편차: <strong>${ipDelta?.toFixed(2) ?? "-"}%</strong> · Gm 편차: <strong>${gmDelta?.toFixed(2) ?? "-"}%</strong> · HV2 편차: <strong>${is2Delta?.toFixed(1) ?? "-"}%</strong>`;
+      pairBox.style.display = "block";
+    }
+  }
+
+  const rows = [
+    ["구분", item.category], ["모델/타이틀", item.model], ["브랜드/아티스트", item.brand],
+    ["측정/상태 요약", item.test_summary], ["페어/그룹", item.match_group], ["공개 메모", item.public_note]
+  ];
+  if (admin) {
+    rows.push(["로트/일자(내부)", item.lot], ["보관 위치(내부)", item.location]);
+  }
+  document.getElementById("rBody").innerHTML = rows.map(([k,v]) => `<div class="mut">${k}</div><div>${v}</div>`).join("");
+
+  document.getElementById("lblSku").textContent = item.sku;
+  document.getElementById("lblModel").textContent = `${item.brand} ${item.model} · ${item.match_group || "-"}`;
+  document.getElementById("lblSpec").textContent = item.ip_250 && item.gm_umho ? `Ip ${item.ip_250}mA · Gm ${(item.gm_umho/1000).toFixed(2)}mS` : item.test_summary;
+  renderRealQr(document.getElementById("qrBox"), shareUrl);
+}
+
+async function startScan() {
+  const video = document.getElementById("video");
+  const msg = document.getElementById("statusMsg");
+  if (!("BarcodeDetector" in window)) { msg.textContent = "SKU를 직접 입력해 주세요."; return; }
+  detector = new BarcodeDetector({ formats: ["qr_code", "code_128"] });
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  video.srcObject = stream; video.style.display = "block"; await video.play();
+  msg.textContent = "카메라 스캔 중…";
+  const tick = async () => {
+    if (!stream) return;
+    try {
+      const codes = await detector.detect(video);
+      if (codes.length) {
+        const sku = extractSku(codes[0].rawValue);
+        document.getElementById("skuInput").value = sku;
+        renderReport(sku);
+        msg.textContent = `인식 완료: ${sku}`;
+        stopScan(); return;
+      }
+    } catch (_) {}
+    rafId = requestAnimationFrame(tick);
+  };
+  rafId = requestAnimationFrame(tick);
+}
+function stopScan() {
+  if (rafId) cancelAnimationFrame(rafId);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; document.getElementById("video").style.display = "none";
+}
+
+if (isBuyerView) {
+  document.getElementById("staffBar").style.display = "none";
+  document.getElementById("lookupBar").style.display = "none";
+  document.getElementById("printCard").style.display = "none";
+}
+
+document.getElementById("txtImport").onchange = async (e) => {
+  const files = [...(e.target.files || [])];
+  if (!files.length) return;
+  for (const f of files) {
+    const parsed = parseEtracerTxt(await f.text(), f.name);
+    const idx = items.findIndex(x => x.sku === parsed.sku);
+    if (idx >= 0) items[idx] = { ...items[idx], ...parsed }; else items.unshift(parsed);
+  }
+  save(); renderChips(); currentSku = items[0].sku; renderReport(currentSku);
+  document.getElementById("statusMsg").textContent = `eTracer .txt ${files.length}건 반영 완료`;
+  e.target.value = "";
+};
+document.getElementById("btnScan").onclick = () => startScan().catch(e => { document.getElementById("statusMsg").textContent = "카메라 오류: " + e.message; });
+document.getElementById("btnStop").onclick = stopScan;
+document.getElementById("btnLookup").onclick = () => renderReport(document.getElementById("skuInput").value);
+document.getElementById("adminMode").onchange = () => renderReport(currentSku);
+document.getElementById("btnSaveMeta").onclick = () => {
+  const item = items.find(x => x.sku === currentSku);
+  if (!item) return;
+  item.status = document.getElementById("statusSelect").value;
+  item.match_group = document.getElementById("groupInput").value.trim() || "SINGLE";
+  item.location = document.getElementById("locInput").value.trim();
+  save(); renderReport(currentSku);
+  document.getElementById("statusMsg").textContent = `${currentSku} 저장 완료`;
+};
+document.getElementById("btnExportCsv").onclick = () => {
+  const headers = Object.keys(items[0]);
+  const csv = [headers.join(","), ...items.map(r => headers.map(h => `"${String(r[h] ?? "").replaceAll('"','""')}"`).join(","))].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "seji_inventory.csv"; a.click();
+};
+document.getElementById("btnResetSeed").onclick = () => {
+  items = structuredClone(SEED); save(); renderChips(); renderReport(currentSku);
+  document.getElementById("statusMsg").textContent = "초기 데이터로 복원됨";
+};
+document.getElementById("btnPrintLabel").onclick = () => window.print();
+
+renderChips();
+renderReport(currentSku);
+</script>
+</body>
+</html>
